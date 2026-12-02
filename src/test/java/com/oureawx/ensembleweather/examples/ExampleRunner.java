@@ -16,8 +16,8 @@ import java.util.stream.Stream;
 
 /**
  * Runs every program in {@code examples/} against the local mock API (never the real one), each as
- * its own JVM with {@code OUREA_BASE_URL} pointing at the mock, as a user would run it. The
- * Pro-only example runs twice: without a key (it must skip and exit 0) and with a mock key.
+ * its own JVM with {@code OUREA_BASE_URL} pointing at the mock, as a user would run it. The keyed
+ * example runs twice: without a key (it must skip and exit 0) and with a mock key.
  */
 public final class ExampleRunner {
   private ExampleRunner() {}
@@ -53,7 +53,7 @@ public final class ExampleRunner {
       for (String n : names) {
         plan.add(new String[] {n, null});
       }
-      plan.add(new String[] {"PointForecast", "ow_mock_pro_key"});
+      plan.add(new String[] {"PointForecast", "ow_mock_free_key"});
       for (String[] run : plan) {
         runs++;
         ProcessBuilder pb =

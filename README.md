@@ -37,8 +37,79 @@ Or try it with no project at all: `jbang --deps com.oureawx:ensemble-weather:0.1
 
 ## Quickstart
 
-No signup and no API key. This is [`examples/Quickstart.java`](examples/Quickstart.java),
-which CI runs on every change:
+A forecast at any coordinates in the forecast domain (CONUS), with a free API
+key. Create an account at https://oureawx.com/register, then make a key at
+https://oureawx.com/account, and set it:
+
+```sh
+export OUREA_API_KEY=ow_...
+```
+
+This is [`examples/PointForecast.java`](examples/PointForecast.java), which CI
+runs on every change:
+
+```java
+// A forecast at coordinates with an elevation: the summit of Mt. Hood, with a
+// free API key. Make one at https://oureawx.com/account and set OUREA_API_KEY;
+// without one this says so and exits 0.
+import com.oureawx.ensembleweather.Client;
+import com.oureawx.ensembleweather.Coordinates;
+import com.oureawx.ensembleweather.ForecastOptions;
+import com.oureawx.ensembleweather.types.ForecastResponse;
+import com.oureawx.ensembleweather.types.TimeSeriesPoint;
+
+public class PointForecast {
+  public static void main(String[] args) {
+    // free API key, 1,000 coordinate forecasts a month
+    String apiKey = System.getenv("OUREA_API_KEY");
+    if (apiKey == null || apiKey.isEmpty()) {
+      System.out.println(
+          "PointForecast: set OUREA_API_KEY to your free API key to run this example.");
+      return;
+    }
+    Client client = Client.builder().apiKey(apiKey).build();
+    ForecastResponse forecast =
+        client.getPointForecast(
+            Coordinates.of(45.3736, -121.6960, 3429), // metres above sea level
+            ForecastOptions.builder().maxHours(48).build());
+
+    forecast
+        .point()
+        .ifPresent(
+            p ->
+                System.out.println(
+                    "Computed at "
+                        + p.lat()
+                        + ", "
+                        + p.lon()
+                        + " ("
+                        + p.elevation()
+                        + " elevation, from "
+                        + p.elevationSourceAsString()
+                        + ")"));
+    for (TimeSeriesPoint hour : forecast.series().timeseries()) {
+      System.out.println(
+          "  "
+              + hour.validTime()
+              + "  median "
+              + hour.ensemble().temperature().median().orElse(Double.NaN)
+              + " "
+              + hour.conditionText());
+    }
+  }
+}
+```
+
+A free key gets **1,000 forecasts by coordinates per UTC calendar month**.
+Past that, the call throws `RateLimitException` with `code()` of
+`MONTHLY_QUOTA_EXCEEDED` (a 429) until 00:00 UTC on the 1st; its
+`retryAfter()` is the time until then. A Pro key is unmetered.
+
+### No key: named locations
+
+No signup and no key: forecasts for named locations (ski areas, passes,
+towns) are open to anonymous calls. This is
+[`examples/Quickstart.java`](examples/Quickstart.java):
 
 ```java
 // Quickstart: an anonymous forecast for Mt. Hood Meadows, Oregon (no API key).
@@ -103,12 +174,19 @@ Client client = Client.builder().apiKey("ow_...").build();
 |                                                      | Anonymous                  | Free key                   | Pro key                                                               |
 | ---------------------------------------------------- | -------------------------- | -------------------------- | --------------------------------------------------------------------- |
 | Named-location forecasts, current conditions, alerts | 10-day horizon, latest run | 10-day horizon, latest run | 15-day horizon, past runs, per-model breakdowns, all member variables |
-| Forecasts at any coordinates (`getPointForecast`)    | no                         | no                         | yes                                                                   |
+| Forecasts at any coordinates (`getPointForecast`)    | no                         | 1,000 a month              | yes, unmetered                                                        |
+| Current conditions and alerts at coordinates         | no                         | no                         | yes                                                                   |
 | Search and catalog                                   | yes                        | yes                        | yes, larger list budgets                                              |
 
-See [pricing](https://oureawx.com/pricing). `getSnowTrend` needs Plus or Pro
-(`PLUS_REQUIRED` otherwise). Search, catalog details, attribution and
-`getComposition` are always sent **without** the key, even when you have one, so
+A free key's 1,000 forecasts by coordinates are per UTC calendar month and
+shared by the account's keys; past them the API answers
+`429 MONTHLY_QUOTA_EXCEEDED` until the month turns. A key on a Plus or
+Founder account is a free key for this allowance. Get a key: create an
+account at https://oureawx.com/register, then make a key at
+https://oureawx.com/account. See [pricing](https://oureawx.com/pricing).
+`getSnowTrend` needs Plus or Pro (`PLUS_REQUIRED` otherwise). Search, catalog
+details, attribution and `getComposition` are always sent **without** the
+key, even when you have one, so
 every caller shares one edge-cache entry; catalog list pages and forecasts are
 sent with it. Call `.sendKeyOnOpenRoutes(true)` to attribute every request to
 your key. The key is never logged, never in an exception message or
@@ -225,7 +303,7 @@ the API's JSON (`JsonValue`) with its wire keys, so an avalanche zone's
 
 | Method (each with an `...Async` twin) | Route | Access |
 |---|---|---|
-| `getForecast`, `getPointForecast` | a named location's forecast; one at coordinates (`membersPlume()` for the plume view) | anonymous; Pro |
+| `getForecast`, `getPointForecast` | a named location's forecast; one at coordinates (`membersPlume()` for the plume view) | anonymous; a free key (1,000 a month) or Pro |
 | `getCurrent`, `getPointCurrent` | current conditions (a mountain pass also gets `pass()`) | anonymous; Pro |
 | `getAlerts`, `getPointAlerts` | active NWS alerts | anonymous; Pro |
 | `getNearby`, `getPointNearby` | nearby locations | anonymous |
@@ -241,17 +319,17 @@ the API's JSON (`JsonValue`) with its wire keys, so an avalanche zone's
 
 ## More examples
 
-| Example                                                  | Shows                                                                   |
-| -------------------------------------------------------- | ----------------------------------------------------------------------- |
-| [`Quickstart.java`](examples/Quickstart.java)             | the program above, anonymous                                            |
-| [`PointForecast.java`](examples/PointForecast.java)       | a forecast at coordinates with elevation (Pro key from `OUREA_API_KEY`) |
-| [`ChanceOfSnow.java`](examples/ChanceOfSnow.java)         | several `prob` terms in one call, with their windows and member counts  |
-| [`StormTotal.java`](examples/StormTotal.java)             | `totals` window distributions for precipitation and snowfall            |
-| [`SearchAndCatalog.java`](examples/SearchAndCatalog.java) | search, then page through the catalog with the cursor                   |
-| [`CurrentAndAlerts.java`](examples/CurrentAndAlerts.java) | current conditions and active alerts for a location                     |
-| [`ErrorHandling.java`](examples/ErrorHandling.java)       | catching an out-of-coverage error by its type; reading rate-limit state |
-| [`Units.java`](examples/Units.java)                       | the same forecast in metric and imperial                                |
-| [`SnowRankings.java`](examples/SnowRankings.java)         | `explore` by the next 5 days' snow, then the season so far              |
+| Example                                                   | Shows                                                                                                                                          |
+| --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`PointForecast.java`](examples/PointForecast.java)       | the quickstart above: a forecast at coordinates with elevation (free key from `OUREA_API_KEY`)                                                 |
+| [`Quickstart.java`](examples/Quickstart.java)             | a named location, anonymous (no key)                                                                                                           |
+| [`ChanceOfSnow.java`](examples/ChanceOfSnow.java)         | several `prob` terms in one call, with their windows and member counts                                                                         |
+| [`StormTotal.java`](examples/StormTotal.java)             | `totals` window distributions for precipitation and snowfall                                                                                   |
+| [`SearchAndCatalog.java`](examples/SearchAndCatalog.java) | search, then page through the catalog with the cursor                                                                                          |
+| [`CurrentAndAlerts.java`](examples/CurrentAndAlerts.java) | current conditions and active alerts for a location                                                                                            |
+| [`ErrorHandling.java`](examples/ErrorHandling.java)       | `PRO_REQUIRED` on a Pro-only option (`models(true)`), recognising `MONTHLY_QUOTA_EXCEEDED`, an out-of-coverage error; reading rate-limit state |
+| [`Units.java`](examples/Units.java)                       | the same forecast in metric and imperial                                                                                                       |
+| [`SnowRankings.java`](examples/SnowRankings.java)         | `explore` by the next 5 days' snow, then the season so far                                                                                     |
 
 Run them all against a local mock of the API with `./gradlew runExamples`.
 Every operation also has an `...Async` twin returning a `CompletableFuture`
@@ -264,8 +342,8 @@ Every exception is an unchecked `OureaException` with a stable
 `category()`. HTTP errors carry `status()`, `code()` (verbatim, even when new),
 `getMessage()`, `requestId()`, `docUrl()` (the code's entry on the docs errors
 page) and, on a 400 about one parameter, `param()`; `RateLimitException` adds
-`retryAfter()`, and a `PRO_REQUIRED` from a coordinate route may name a
-`nearestLocation()` that answers without a key:
+`retryAfter()`, and the `PRO_REQUIRED` an anonymous coordinate request gets
+may name a `nearestLocation()` that answers without a key:
 
 | Class                      | Category           | When                                                               |
 | -------------------------- | ------------------ | ------------------------------------------------------------------ |
@@ -274,7 +352,7 @@ page) and, on a 400 about one parameter, `param()`; `RateLimitException` adds
 | `NotFoundException`        | `NOT_FOUND`        | no such location or route (404, 410)                               |
 | `InvalidRequestException`  | `INVALID_REQUEST`  | the server rejected a parameter (400)                              |
 | `OutsideCoverageException` | `OUTSIDE_COVERAGE` | `OUTSIDE_COVERAGE` (404): the point is outside the domain          |
-| `RateLimitException`       | `RATE_LIMITED`     | over a budget (429)                                                |
+| `RateLimitException`       | `RATE_LIMITED`     | over a budget (429), including `MONTHLY_QUOTA_EXCEEDED`            |
 | `UnavailableException`     | `UNAVAILABLE`      | the server could not answer (5xx), or sent a body off-contract     |
 | `ConnectionException`      | `CONNECTION`       | no response: DNS, TLS, reset, or the 30 s per-attempt timeout      |
 | `UsageException`           | `USAGE`            | refused before sending: an invalid term, an unserved quantile pair |
@@ -290,7 +368,8 @@ try {
 Connection errors (except TLS verification failures), 429, 502, 503 and 504
 are retried up to `maxRetries` (default 2) times, waiting exactly `Retry-After`
 (sent on 429, 503 and 504) when the server sends one of 60 s or less (more than that is returned at once
-as the exception), else full-jitter backoff from 0.5 s up to 8 s. Nothing else
+as the exception, so a `MONTHLY_QUOTA_EXCEEDED`, whose `Retry-After` runs to the end of the month, is
+not waited out), else full-jitter backoff from 0.5 s up to 8 s. Nothing else
 is retried.
 
 Each top-level response has `metadata()`: `rateLimit()` (`limit`, `remaining`,

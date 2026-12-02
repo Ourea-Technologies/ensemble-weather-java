@@ -391,9 +391,11 @@ public final class Client {
   }
 
   /**
-   * The forecast at coordinates ({@code getPointForecast}). Pro only: Free and anonymous callers
-   * get a {@link PermissionException}; a point outside the domain an {@link
-   * OutsideCoverageException}.
+   * The forecast at coordinates ({@code getPointForecast}). Needs an API key: a Free key gets 1,000
+   * of these per UTC calendar month, then a {@link RateLimitException} with code {@code
+   * MONTHLY_QUOTA_EXCEEDED} until the month turns ({@code retryAfter()} is the time until then); a
+   * Pro key is unmetered. With no key the API answers {@code PRO_REQUIRED}, a {@link
+   * PermissionException}; a point outside the domain is an {@link OutsideCoverageException}.
    *
    * @param at the point, with its elevation when you need one (a summit, a lift top)
    * @param options the options (all but {@code elevations})

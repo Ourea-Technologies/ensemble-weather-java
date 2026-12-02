@@ -7,8 +7,8 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * The caller's plan does not allow the request ({@code PRO_REQUIRED}, HTTP 403), such as a forecast
- * at coordinates without a Pro key. From a coordinate route it may name the {@link
- * #nearestLocation()} whose forecast answers without a key.
+ * at coordinates without a key, or per-model breakdowns without a Pro key. From a coordinate route
+ * it may name the {@link #nearestLocation()} whose forecast answers without a key.
  */
 public final class PermissionException extends OureaException {
   private static final long serialVersionUID = 1L;

@@ -24,7 +24,8 @@ import java.util.Map;
 /**
  * A tiny stand-in for the Ourea API, serving the shared vector bodies, so the examples run in CI
  * without a key and without calling the real API. It is a test stub: its probabilities and totals
- * are canned numbers, not forecasts.
+ * are canned numbers, not forecasts. Like the API, it refuses a keyless forecast that asks for
+ * per-model breakdowns ({@code models=true}) with 403 {@code PRO_REQUIRED}.
  *
  * <pre>
  * ./gradlew mockApi     # serves on http://127.0.0.1:8787 until stopped
@@ -267,8 +268,14 @@ public final class MockApiServer implements AutoCloseable {
     int status = 200;
     JsonValue body;
     String[] seg = path.split("/", -1);
+    boolean keyed = ex.getRequestHeaders().getFirst("X-API-Key") != null;
     if (path.matches("/api/v1/locations/[^/]+/[^/]+")) {
-      body = forecast(p, false);
+      if ("true".equals(p.get("models")) && !keyed) {
+        status = 403;
+        body = error("PRO_REQUIRED", "`models` requires a Pro subscription.");
+      } else {
+        body = forecast(p, false);
+      }
     } else if (path.matches("/api/v1/locations/[^/]+/[^/]+/current")) {
       body = current(p.getOrDefault("units", "metric"));
     } else if (path.matches("/api/v1/locations/[^/]+/[^/]+/alerts")) {
@@ -326,7 +333,7 @@ public final class MockApiServer implements AutoCloseable {
     byte[] bytes = body.toString().getBytes(StandardCharsets.UTF_8);
     ex.getResponseHeaders().add("Content-Type", "application/json");
     ex.getResponseHeaders().add("Cache-Control", "private, max-age=0");
-    if (ex.getRequestHeaders().getFirst("X-API-Key") != null) {
+    if (keyed) {
       ex.getResponseHeaders().add("RateLimit-Limit", "600");
       ex.getResponseHeaders().add("RateLimit-Remaining", "599");
       ex.getResponseHeaders().add("RateLimit-Reset", "60");

@@ -112,6 +112,16 @@ at 256cd770, byte for byte), and runs all 58 shared vectors on Java 11, 17,
   overloads are `getPointForecast`, `getPointCurrent`, `getPointAlerts` and
   `getPointNearby`; errors map the public codes as BEHAVIOR.md section 8
   says, a retired code by status.
+- Docs and examples follow the API's free coordinate allowance (KAN-3847): a
+  free API key gets 1,000 forecasts by coordinates per UTC calendar month,
+  then `429 MONTHLY_QUOTA_EXCEEDED`. The README quickstart leads with
+  `examples/PointForecast.java`, a coordinate forecast with a free key from
+  `OUREA_API_KEY`, and keeps the anonymous named-location quickstart as the
+  no-signup path; `ReadmeTest` checks both. `examples/ErrorHandling.java`
+  shows `PRO_REQUIRED` on a Pro-only option (`models(true)`) and recognises
+  `MONTHLY_QUOTA_EXCEEDED` by `RateLimitException.code()`; the mock API
+  refuses anonymous `models=true`. The `getPointForecast` Javadoc no longer
+  says it is Pro only.
 
 ### Removed
 
