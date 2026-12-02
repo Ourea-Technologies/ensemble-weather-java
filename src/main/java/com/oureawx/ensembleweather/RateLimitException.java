@@ -6,9 +6,10 @@ import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Over a rate budget ({@code TOO_MANY_REQUESTS}, HTTP 429). The SDK retries a 429 after its {@code
- * Retry-After} when that is 60 s or less; a longer wait is returned at once as this exception, with
- * {@link #retryAfter()} set.
+ * Over a rate budget ({@code TOO_MANY_REQUESTS}, or {@code MONTHLY_QUOTA_EXCEEDED} when a Free key
+ * has used its month of coordinate forecasts; HTTP 429). The SDK retries a 429 after its {@code
+ * Retry-After} when that is 60 s or less; a longer wait, such as a monthly quota's, is returned at
+ * once as this exception, with {@link #retryAfter()} set.
  */
 public final class RateLimitException extends EnsembleWeatherException {
   private static final long serialVersionUID = 1L;

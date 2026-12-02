@@ -12,6 +12,16 @@ Moves to the v1 contract live on api.oureawx.com (ensemble-weather-spec
 
 ### Changed
 
+- Docs and examples follow the API's Free coordinate allowance (KAN-3847): a
+  Free API key gets 1,000 forecasts by coordinates per UTC calendar month,
+  then `429 MONTHLY_QUOTA_EXCEEDED`. The README quickstart now leads with
+  `examples/PointForecast.java`, a coordinate forecast with a free key from
+  `OUREA_API_KEY`, and keeps the anonymous named-location quickstart as the
+  no-signup path. `examples/ErrorHandling.java` shows `PRO_REQUIRED` on a
+  Pro-only option (`models(true)`) and recognises `MONTHLY_QUOTA_EXCEEDED` by
+  `RateLimitException.code()`; the mock API refuses anonymous `models=true`.
+  The `getPointForecast` Javadoc no longer says it is Pro only. No code
+  change.
 - The coordinate overloads have their own names, following the operation
   ids: `getCurrent(Coordinates, ...)` is `getPointCurrent`, `getAlerts(Coordinates)`
   is `getPointAlerts` and `getNearby(Coordinates, ...)` is `getPointNearby`, each
