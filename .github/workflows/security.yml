@@ -55,6 +55,9 @@ jobs:
       - uses: zizmorcore/zizmor-action@53290badfa369cb0bf7ad16342cb62c2fa47ac7b # v0.8.0
         with:
           advanced-security: false
+          # This repo's own workflows and Dependabot config. spec/ is a pinned
+          # copy of ensemble-weather-spec, audited in that repo.
+          inputs: .github
 
   dependency-review:
     name: Dependency review

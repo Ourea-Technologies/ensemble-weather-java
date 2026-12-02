@@ -32,6 +32,18 @@ repositories { mavenCentral() }
 
 dependencyLocking { lockAllConfigurations() }
 
+// Build tooling only, never the library's runtime classpath: Error Prone 2.50.0 brings Guava
+// 33.5.0-jre and google-java-format 1.37.0 (the newest) 33.6.0-jre, both under
+// GHSA-xxph-c9ww-hj94 (fixed in 33.7.2). Drop this once both tools ship a fixed Guava.
+configurations.configureEach {
+  resolutionStrategy.eachDependency {
+    if (requested.group == "com.google.guava" && requested.name == "guava") {
+      useVersion("33.8.0-jre")
+      because("GHSA-xxph-c9ww-hj94")
+    }
+  }
+}
+
 buildscript { configurations.classpath { resolutionStrategy.activateDependencyLocking() } }
 
 // examples/: single-file programs in the default package, so each runs as `java Quickstart.java`.
